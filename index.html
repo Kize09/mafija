@@ -69,7 +69,7 @@ section{background:linear-gradient(rgba(18,18,22,.7),rgba(10,10,12,.8));border:1
 .num{font-weight:700;font-size:20px;padding-right:12px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle;box-shadow:0 0 8px currentColor}
 .note{color:var(--mute);font-size:14px}
-.err{color:#ff6b85;font-size:15px}
+.err{color:#ff6b85;font-size:15px}.err.big{background:rgba(220,20,60,.14);border:1px solid rgba(220,20,60,.5);border-radius:10px;padding:10px 12px;text-align:center;font-weight:600}
 .chk{display:flex;align-items:center;gap:12px;min-height:44px;margin-top:6px}
 .chk input{width:22px;height:22px;min-height:0;accent-color:var(--red)}
 .big{font-size:clamp(30px,8vw,44px);font-family:'Big Shoulders Display',Impact,sans-serif;font-weight:800;line-height:1.05}
@@ -340,6 +340,8 @@ const rn=id=>G.cfg.reveal?` (${ROLES[G.roles[id]].n})`:'';
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const SPEC=['mafija','lekar','policajac','dama','advokat','luda'];
 const nSpec=c=>SPEC.reduce((a,k)=>a+(c[k]||0),0);
+function autoRoles(n){const k=n<5?{mafija:1,dama:0}:n<7?{mafija:1,dama:1}:n<12?{mafija:2,dama:1}:{mafija:3,dama:1};return{...k,lekar:1,policajac:1,advokat:n>=9?1:0,luda:n>=10?1:0}}
+function effCfg(n,c){return c.auto===false?c:{...c,...autoRoles(Math.max(n,4))}}
 function cfgErr(n,c){const m=(c.mafija||0)+(c.dama||0);if(n<4)return'Potrebno je bar 4 igrača.';if(m<1)return'Mora biti bar jedan mafijaš.';if(nSpec(c)>n)return'Previše posebnih uloga za ovoliko igrača.';if(m>=n-m)return'Mafija (zajedno sa Damom) mora biti manjina.';return''}
 
 /* ---------- views ---------- */
@@ -362,11 +364,12 @@ function roleCard(id){
 }
 const lobbyIds=()=>Object.keys(PL).sort((a,b)=>(PL[a].t||0)-(PL[b].t||0));
 function vLobby(){
-  const host=G.host===ME,ids=lobbyIds(),c=G.cfg,e=cfgErr(ids.length,c);
+  const host=G.host===ME,ids=lobbyIds(),c=effCfg(ids.length,G.cfg),e=cfgErr(ids.length,c);
   const cnt=(k,sub,max)=>`<div class="cnt"><div><span class="dot" style="background:${ROLES[k].dot}"></span><b>${ROLES[k].n}</b><small>${sub}</small></div>${host?`<div class="step"><button data-a="dec" data-k="${k}" aria-label="Manje" ${(c[k]||0)<=0?'disabled':''}>−</button><output>${c[k]||0}</output><button data-a="inc" data-k="${k}" data-m="${max}" aria-label="Više" ${(c[k]||0)>=max?'disabled':''}>+</button></div>`:`<span class="num">${c[k]||0}</span>`}</div>`;
   return `<main class="two"><div class="L"><section style="text-align:center"><p class="note">Kod partije</p><div class="codebox">${esc(code)}</div><p class="note">Pošalji prijateljima link ove stranice i ovaj kod.</p><button id="copy" class="ghost" style="margin-top:6px">Kopiraj link</button></section>
 <section><h3>Igrači (${ids.length})</h3><ul class="list">${ids.map(id=>`<li>${avSvg(avOf(id),40,id)}<span>${esc(nm(id))}${id===G.host?' <span class="pill">domaćin</span>':''}${id===ME?' <span class="pill">ti</span>':''}</span>${host&&id!==ME?`<button data-a="kick" data-i="${esc(id)}" aria-label="Izbaci">×</button>`:''}</li>`).join('')}</ul></section>
 </div><div class="R"><section><h3>Uloge</h3>
+${host?`<label class="chk"><input type="checkbox" id="auto" ${c.auto!==false?'checked':''}> Automatski rasporedi uloge prema broju igrača</label>`:(c.auto!==false?'<p class="note">Uloge se raspoređuju automatski prema broju igrača.</p>':'')}
 ${cnt('mafija','Jedan na svaka 3 do 4 igrača',4)}${cnt('lekar','Leči jednog igrača svake noći',1)}${cnt('policajac','Proverava jednog igrača svake noći',1)}${cnt('dama','Igra sa mafijom, ućutka jednog igrača',1)}${cnt('advokat','Brani klijenta: glasovi protiv njega ne važe',1)}${cnt('luda','Pobeđuje sam ako ga grad izbaci',1)}
 <div class="cnt" style="border:0"><div><span class="dot" style="background:${ROLES.gradjanin.dot}"></span><b>Građani</b><small>Ostatak igrača</small></div><span class="num">${Math.max(ids.length-nSpec(c),0)}</span></div>
 </section>
@@ -375,7 +378,7 @@ ${cnt('mafija','Jedan na svaka 3 do 4 igrača',4)}${cnt('lekar','Leči jednog ig
 <p class="note" style="margin:12px 0 6px">Trajanje dana i glasanja${host?'':`: <b>${secTxt(c.daySec||0)}</b>`}</p>${host?`<div class="chips">${DAY_OPT.map(v=>`<button data-a="opt" data-k="daySec" data-v="${v}" class="${(c.daySec||0)===v?'on':''}">${secTxt(v)}</button>`).join('')}</div>`:''}
 <p class="note" style="margin-top:8px">Kad vreme istekne, igra ide dalje i bez onih koji nisu izabrali.</p>
 ${host?`<label class="chk"><input type="checkbox" id="rev" ${c.reveal?'checked':''}> Otkrij ulogu igrača kad ispadne</label><label class="chk"><input type="checkbox" id="vts" ${c.votes!==false?'checked':''}> Pokaži ko je za koga glasao</label>`:`<p class="note">${c.reveal?'Uloga se otkriva kad igrač ispadne.':'Uloge se ne otkrivaju do kraja.'} ${c.votes!==false?'Glasovi su javni.':'Glasovi su tajni.'}</p>`}</section>
-${host?`<p class="err">${e}</p><button class="pri" data-a="start" ${e?'disabled':''}>Pokreni igru</button>`:'<p class="note" style="text-align:center;margin-top:16px">Čekamo da domaćin pokrene igru…</p>'}
+${host?`${e?`<p class="err big">${e}</p>`:''}<button class="pri" data-a="start" ${e?'disabled':''}>Pokreni igru</button>`:'<p class="note" style="text-align:center;margin-top:16px">Čekamo da domaćin pokrene igru…</p>'}
 ${err?`<p class="err">${esc(err)}</p>`:''}</div></main>`;
 }
 function grid(ids){return `<div class="grid">${ids.map(id=>`<button data-a="sel" data-i="${esc(id)}" class="${sel===id?'on':''}">${avSvg(avOf(id),52,id)}<span>${esc(nm(id))}</span></button>`).join('')}</div>`}
@@ -578,7 +581,7 @@ function hostAct(pid,k,t){
 function startHost(c,state){
   isHost=true;code=c;err='';ss.set('mafija-code',c);ss.set('mafija-mode','host');
   if(state){HG=state.HG;HAC=state.HAC||{};PL=state.PL||{}}
-  else{HG={phase:'lobby',host:ME,gen:1,round:0,cfg:{mafija:2,lekar:1,policajac:1,dama:1,advokat:0,luda:0,reveal:true,votes:true,nightSec:60,daySec:180},order:[],names:{},avs:{},roles:{},alive:{},news:[],log:[]};HAC={};PL={[ME]:{name:myName,av:{...myAv},t:Date.now()}}}
+  else{HG={phase:'lobby',host:ME,gen:1,round:0,cfg:{auto:true,mafija:2,lekar:1,policajac:1,dama:1,advokat:0,luda:0,reveal:true,votes:true,nightSec:60,daySec:180},order:[],names:{},avs:{},roles:{},alive:{},news:[],log:[]};HAC={};PL={[ME]:{name:myName,av:{...myAv},t:Date.now()}}}
   lost=true;pushAll();
   peer=new Peer(PFX+c,POPT);
   peer.on('open',()=>{lost=false;hostTries=0;render()});
@@ -637,8 +640,8 @@ function join(){
 function setCfg(p){if(!isHost)return;HG.cfg={...HG.cfg,...p};pushAll()}
 function start(){
   if(!isHost)return;
-  const ids=lobbyIds(),c=HG.cfg;
-  if(cfgErr(ids.length,c))return;
+  const ids=lobbyIds(),c=effCfg(ids.length,HG.cfg);
+  if(cfgErr(ids.length,c)){render();return}
   const r=[];for(const k of SPEC)for(let i=0;i<(c[k]||0);i++)r.push(k);
   while(r.length<ids.length)r.push('gradjanin');shuffle(r);
   const roles={},alive={},names={},avs={};ids.forEach((id,i)=>{roles[id]=r[i];alive[id]=true;names[id]=PL[id].name;avs[id]=avFix(PL[id].av,id)});
@@ -687,10 +690,11 @@ function maybeResolve(force){
 }
 
 /* ---------- events ---------- */
+const pick=c=>Object.fromEntries(SPEC.map(k=>[k,c[k]||0]));
 const A={
   opt(d){setCfg({[d.k]:+d.v})},
-  inc(d){if(G.cfg[d.k]<+d.m)setCfg({[d.k]:G.cfg[d.k]+1})},
-  dec(d){if(G.cfg[d.k]>0)setCfg({[d.k]:G.cfg[d.k]-1})},
+  inc(d){const c=effCfg(lobbyIds().length,G.cfg);if((c[d.k]||0)<+d.m)setCfg({...pick(c),auto:false,[d.k]:(c[d.k]||0)+1})},
+  dec(d){const c=effCfg(lobbyIds().length,G.cfg);if((c[d.k]||0)>0)setCfg({...pick(c),auto:false,[d.k]:c[d.k]-1})},
   kick(d){if(!isHost)return;const c=conns[d.i];if(c)try{c.send({t:'kicked'})}catch(e){}delete conns[d.i];delete PL[d.i];pushAll()},
   start,sel(d){sel=d.i;render()},go(){if(sel)send(sel)},sleep(){send('-')},
   role(){showRole=!showRole;render()},
@@ -707,7 +711,7 @@ document.addEventListener('click',e=>{
   const b=t.closest('[data-a]');if(!b||b.disabled)return;const f=A[b.dataset.a];if(f)f(b.dataset);
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='code')join()});
-document.addEventListener('change',e=>{if(e.target.id==='rev')setCfg({reveal:e.target.checked});if(e.target.id==='vts')setCfg({votes:e.target.checked})});
+document.addEventListener('change',e=>{if(e.target.id==='auto')setCfg({auto:e.target.checked});if(e.target.id==='rev')setCfg({reveal:e.target.checked});if(e.target.id==='vts')setCfg({votes:e.target.checked})});
 $('chatbtn').addEventListener('click',()=>{chatOpen=true;lastMsgs='';renderChat();setTimeout(()=>{const b=$('msgs');b.scrollTop=b.scrollHeight;if(!$('msg').disabled&&matchMedia('(min-width:960px)').matches)$('msg').focus()},0)});
 $('chclose').addEventListener('click',()=>{chatOpen=false;renderChat()});
 $('chtabs').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){chatCh=b.dataset.c;lastMsgs='';renderChat()}});
