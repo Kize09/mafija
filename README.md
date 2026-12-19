@@ -10,4 +10,6 @@ Igra: **https://kize09.github.io/mafija/**
 
 Uloge: Mafija, Lekar, Policajac, Dama, Advokat, Luda i Građani.
 
+U igri postoji ćaskanje: Grad (danju i u lobiju), tajni chat Mafije i Groblje za ispale igrače. Domaćin podešava trajanje noći i dana, otkrivanje uloga i da li su glasovi javni.
+
 Telefoni se povezuju direktno preko [PeerJS](https://peerjs.com/), pa nije potreban server ni nalog.
