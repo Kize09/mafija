@@ -114,6 +114,7 @@ td{padding:8px 4px;border-top:1px solid var(--line)}
 #chatbtn{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:20;display:flex;align-items:center;gap:8px;border-radius:999px;padding:12px 18px;background:linear-gradient(#c3061f,#7d0012);border-color:#e0122f;color:#fff;font-weight:700;box-shadow:0 10px 30px #000c,0 0 20px #b0001a55}
 #unread{background:#fff;color:#7d0012;border-radius:999px;min-width:22px;height:22px;display:inline-grid;place-items:center;font-size:13px;padding:0 6px}
 #chat{position:fixed;z-index:30;right:0;bottom:0;left:0;height:min(72vh,620px);display:flex;flex-direction:column;background:#0c0a0b;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -20px 60px #000;padding-bottom:env(safe-area-inset-bottom)}
+@media(max-width:959px){#chat.dock{position:static;z-index:auto;height:min(60vh,520px);max-width:640px;margin:0 auto 24px;width:calc(100% - 32px);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px #000c}body[data-p=day] main{padding-bottom:16px}}
 @media(min-width:960px){#chat{left:auto;top:0;height:auto;width:380px;border-radius:0;border-top:0;border-left:1px solid var(--line)}body:has(#chat:not([hidden])) main,body:has(#chat:not([hidden])) header{margin-right:400px}}
 .chh{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
 #chtabs{display:flex;gap:6px;flex:1;overflow-x:auto}
@@ -312,7 +313,7 @@ function vLobby(){
 ${cnt('mafija','Jedan na svaka 3 do 4 igrača',4)}${cnt('lekar','Leči jednog igrača svake noći',1)}${cnt('policajac','Proverava jednog igrača svake noći',1)}${cnt('dama','Ućutka jednog igrača, sutra ne glasa',1)}${cnt('advokat','Brani klijenta: glasovi protiv njega ne važe',1)}${cnt('luda','Pobeđuje sam ako ga grad izbaci',1)}
 <div class="cnt" style="border:0"><div><span class="dot" style="background:${ROLES.gradjanin.dot}"></span><b>Građani</b><small>Ostatak igrača</small></div><span class="num">${Math.max(ids.length-nSpec(c),0)}</span></div>
 </section>
-<section><h3>Podešavanja partije</h3>
+<section><h3>Podešavanja partije</h3><p class="note" style="margin-top:-4px">${host?'Ti si domaćin. Samo ti menjaš uloge i pravila.':`Uloge i pravila menja samo domaćin: <b>${esc(nm(G.host))}</b>.`}</p>
 <p class="note" style="margin:4px 0 6px">Trajanje noći${host?'':`: <b>${secTxt(c.nightSec||0)}</b>`}</p>${host?`<div class="chips">${NIGHT_OPT.map(v=>`<button data-a="opt" data-k="nightSec" data-v="${v}" class="${(c.nightSec||0)===v?'on':''}">${secTxt(v)}</button>`).join('')}</div>`:''}
 <p class="note" style="margin:12px 0 6px">Trajanje dana i glasanja${host?'':`: <b>${secTxt(c.daySec||0)}</b>`}</p>${host?`<div class="chips">${DAY_OPT.map(v=>`<button data-a="opt" data-k="daySec" data-v="${v}" class="${(c.daySec||0)===v?'on':''}">${secTxt(v)}</button>`).join('')}</div>`:''}
 <p class="note" style="margin-top:8px">Kad vreme istekne, igra ide dalje i bez onih koji nisu izabrali.</p>
@@ -387,7 +388,7 @@ function render(){
 
 /* ---------- ćaskanje ---------- */
 const CH={grad:'Grad',mafija:'Mafija',groblje:'Groblje'};
-let chatOpen=false,chatCh='grad',seen={},skew=0;
+let wasDock=false,chatOpen=false,chatCh='grad',seen={},skew=0;
 function chatRead(g,pid,ch){
   if(ch==='grad')return true;
   const r=g.roles?.[pid],dead=g.order?.includes(pid)&&!g.alive?.[pid];
@@ -434,11 +435,16 @@ function hm(ts){const d=new Date(ts);return String(d.getHours()).padStart(2,'0')
 let lastMsgs='';
 function renderChat(){
   const on=!!(code&&G&&G.phase&&gLoaded&&(G.phase==='lobby'||G.order?.includes(ME)));
-  $('chatbtn').hidden=!on||chatOpen;$('chat').hidden=!on||!chatOpen;
+  /* danju (dok traje rasprava i glasanje) ćaskanje je stalno otvoreno na ekranu */
+  const dock=on&&G.phase==='day';
+  if(dock&&!wasDock){chatCh='grad';lastMsgs=''}wasDock=dock;
+  const open=dock||chatOpen;
+  $('chat').classList.toggle('dock',dock);$('chclose').hidden=dock;
+  $('chatbtn').hidden=!on||open;$('chat').hidden=!on||!open;
   if(!on)return;
   const chans=chatChans();if(!chans.includes(chatCh))chatCh='grad';
   const all=G.chat||[];
-  if(chatOpen)seen[chatCh]=Math.max(seen[chatCh]||0,...all.filter(m=>m.ch===chatCh).map(m=>m.n),0);
+  if(open)seen[chatCh]=Math.max(seen[chatCh]||0,...all.filter(m=>m.ch===chatCh).map(m=>m.n),0);
   const unread=ch=>all.filter(m=>m.ch===ch&&m.n>(seen[ch]||0)&&m.f!==ME).length;
   const tot=chans.reduce((a,ch)=>a+unread(ch),0);
   $('unread').textContent=tot?String(tot):'';$('unread').hidden=!tot;
