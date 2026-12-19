@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mafija</title>
-<meta name="claude:search" content="Igra Mafija za telefone i računare zajedno, bez naratora. Jedan igrač napravi partiju i dobije kod, ostali uđu sa kodom i upišu ime, a aplikacija tajno podeli uloge: mafija, lekar, policajac, dama, advokat, luda i građani. Svaki igrač sastavi svog avatara: boja, oči, usta, kapa, odeća. Noću svako na svom telefonu bira metu, danju svi glasaju. Ima ćaskanje u igri (grad, tajni chat mafije, groblje) i podešavanje trajanja noći i glasanja. Mračan noir izgled u grafitno crnoj i crimson crvenoj boji, sa iskrama u pozadini koje reaguju na dodir, krvavim mesecom, maglom i siluetama u šeširima, slično igrama Werewolf i Among Us lobiju.">
+<meta name="claude:search" content="Igra Mafija za telefone i računare zajedno, bez naratora. Jedan igrač napravi partiju i dobije kod, ostali uđu sa kodom i upišu ime, a aplikacija tajno podeli uloge: mafija, lekar, policajac, dama, advokat, luda i građani. Svaki igrač sastavi svog avatara: boja, oči, usta, kapa, odeća. Noću svako na svom telefonu bira metu, danju svi glasaju. Ima ćaskanje u igri (grad, tajni chat mafije, groblje) i podešavanje trajanja noći i glasanja. Mračan noir izgled u grafitno crnoj i crimson crvenoj boji, sa kišom u pozadini koja reaguje na dodir, krvavim mesecom, maglom i siluetama u šeširima, slično igrama Werewolf i Among Us lobiju.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#040405">
 <link rel="icon" href="icons/icon-192.png">
@@ -53,7 +53,7 @@ header button{min-height:44px;padding:6px 12px;font-size:14px}
 .hero svg{display:block;width:100%;height:auto;max-height:46vh}
 .hero .t{text-align:center;padding:0 16px 8px;margin-top:-28px;position:relative}
 .hero .t p{color:var(--mute);margin:6px 0 0;font-style:italic}
-section{background:linear-gradient(rgba(18,18,22,.78),rgba(10,10,12,.86));border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px;box-shadow:0 12px 40px #000c,inset 0 1px 0 #ffffff08}
+section{background:linear-gradient(rgba(18,18,22,.7),rgba(10,10,12,.8));border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px;box-shadow:0 12px 40px #000c,inset 0 1px 0 #ffffff08}
 .row{display:flex;gap:10px;align-items:center}
 .row input{flex:1}
 .or{text-align:center;color:var(--mute);margin:14px 0 10px;font-size:14px}
@@ -159,36 +159,48 @@ main{padding-bottom:max(96px,env(safe-area-inset-bottom))}
 <aside id="chat" hidden><div class="chh"><div id="chtabs"></div><button id="chclose" class="ghost" aria-label="Zatvori ćaskanje">✕</button></div><div id="msgs"></div><p id="chatnote" class="note" hidden></p><form id="chatf"><input id="msg" maxlength="200" autocomplete="off" placeholder="Napiši poruku…"><button id="msgsend" class="pri">Pošalji</button></form></aside>
 
 <script>
-/* ---------- pozadina koja reaguje na dodir: iskre beže od prsta, dodir pravi crimson talas ---------- */
+/* ---------- pozadina: kiša koja reaguje na dodir (kapi se razmiču oko prsta, dodir pravi crimson talas) ---------- */
 {
 const cv=document.getElementById('fx'),cx=cv.getContext('2d');
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let W=0,H=0,D=1,P=[],rings=[],ptr={x:-999,y:-999,a:0},run=true;
+let W=0,H=0,D=1,R=[],S=[],rings=[],ptr={x:-999,y:-999,a:0},run=true;
+const WIND=-1.2;
 function size(){D=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;cx.setTransform(D,0,0,D,0,0);
-  const n=Math.round(Math.min(90,W*H/14000));while(P.length<n)P.push(spark(true));P.length=n}
-function spark(any){return{x:Math.random()*W,y:any?Math.random()*H:H+10,vx:(Math.random()-.5)*.15,vy:-(.15+Math.random()*.45),r:.6+Math.random()*1.9,h:Math.random()<.7,a:.25+Math.random()*.55,t:Math.random()*6.3}}
+  const n=Math.round(Math.min(220,W*H/5500));while(R.length<n)R.push(drop(true));R.length=n}
+function drop(any){const z=.35+Math.random()*.65;return{x:Math.random()*(W+200),y:any?Math.random()*H:-20-Math.random()*H*.3,z,vx:WIND*z,vy:(9+Math.random()*6)*z,l:(10+Math.random()*14)*z}}
+function splash(x,y,z,n){for(let i=0;i<n;i++)S.push({x,y,vx:(Math.random()-.5)*2.4,vy:-(1+Math.random()*2.2)*z,k:0})}
 function frame(){
   if(!run)return;
   cx.clearRect(0,0,W,H);
-  if(ptr.a>0){const g=cx.createRadialGradient(ptr.x,ptr.y,0,ptr.x,ptr.y,220);g.addColorStop(0,`rgba(220,20,60,${.22*ptr.a})`);g.addColorStop(1,'rgba(220,20,60,0)');cx.fillStyle=g;cx.fillRect(ptr.x-220,ptr.y-220,440,440);ptr.a*=.985}
-  for(const p of P){
-    const dx=p.x-ptr.x,dy=p.y-ptr.y,d2=dx*dx+dy*dy;
-    if(ptr.a>.05&&d2<130*130){const d=Math.sqrt(d2)||1,f=(130-d)/130*1.4*ptr.a;p.vx+=dx/d*f;p.vy+=dy/d*f}
-    p.vx*=.96;p.vy=p.vy*.96+(-.35*(p.r/2.5)-p.vy)*.02;p.t+=.03;
-    p.x+=p.vx+Math.sin(p.t)*.15;p.y+=p.vy;
-    if(p.y<-10||p.x<-20||p.x>W+20)Object.assign(p,spark(false),{x:Math.random()*W});
-    cx.globalAlpha=p.a*(.6+.4*Math.sin(p.t*2));cx.fillStyle=p.h?'#ff3b5c':'#8a8a94';
-    cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.283);cx.fill();
+  if(ptr.a>0){const g=cx.createRadialGradient(ptr.x,ptr.y,0,ptr.x,ptr.y,200);g.addColorStop(0,`rgba(220,20,60,${.2*ptr.a})`);g.addColorStop(1,'rgba(220,20,60,0)');cx.fillStyle=g;cx.fillRect(ptr.x-200,ptr.y-200,400,400);ptr.a*=.98}
+  cx.lineCap='round';
+  for(const d of R){
+    let vx=d.vx;
+    const dx=d.x-ptr.x,dy=d.y-ptr.y,d2=dx*dx+dy*dy,rad=90;
+    if(ptr.a>.08&&d2<rad*rad){
+      if(dy<0&&dy>-rad*.6&&Math.abs(dx)<rad*.75&&Math.random()<.35){splash(d.x,d.y,d.z,2);Object.assign(d,drop(false));continue}
+      vx+=(dx>=0?1:-1)*(1-Math.sqrt(d2)/rad)*6*ptr.a;
+    }
+    d.x+=vx;d.y+=d.vy;
+    const red=ptr.a>.05&&d2<200*200?Math.min(1,ptr.a*(1-Math.sqrt(d2)/200)*1.6):0;
+    cx.strokeStyle=red>.05?`rgba(${150+105*red|0},${150-120*red|0},${165-110*red|0},${.3+.45*d.z})`:`rgba(175,180,198,${.22+.42*d.z})`;
+    cx.lineWidth=.8+d.z*1.1;
+    cx.beginPath();cx.moveTo(d.x,d.y);cx.lineTo(d.x-vx*d.l/d.vy,d.y-d.l);cx.stroke();
+    if(d.y>H-4){if(d.z>.6&&Math.random()<.5)splash(d.x,H-2,d.z,2);Object.assign(d,drop(false))}
+    else if(d.x<-30)d.x+=W+60;
   }
+  S=S.filter(p=>p.k<1);
+  cx.fillStyle='rgba(170,175,190,.55)';
+  for(const p of S){p.k+=.05;p.x+=p.vx;p.y+=p.vy;p.vy+=.25;cx.globalAlpha=1-p.k;cx.fillRect(p.x,p.y,1.4,1.4)}
   cx.globalAlpha=1;
   rings=rings.filter(r=>r.k<1);
-  for(const r of rings){r.k+=.022;cx.strokeStyle=`rgba(220,20,60,${(1-r.k)*.6})`;cx.lineWidth=2*(1-r.k)+.5;cx.beginPath();cx.arc(r.x,r.y,20+r.k*160,0,6.283);cx.stroke()}
+  for(const r of rings){r.k+=.022;cx.strokeStyle=`rgba(220,20,60,${(1-r.k)*.6})`;cx.lineWidth=2*(1-r.k)+.5;cx.beginPath();cx.ellipse(r.x,r.y,20+r.k*160,(20+r.k*160)*.92,0,0,6.283);cx.stroke()}
   requestAnimationFrame(frame);
 }
-function drawStill(){cx.clearRect(0,0,W,H);for(const p of P){cx.globalAlpha=p.a*.7;cx.fillStyle=p.h?'#ff3b5c':'#8a8a94';cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.283);cx.fill()}cx.globalAlpha=1}
+function drawStill(){cx.clearRect(0,0,W,H);cx.lineCap='round';for(const d of R){cx.strokeStyle=`rgba(150,155,170,${.1+.25*d.z})`;cx.lineWidth=.6+d.z*.9;cx.beginPath();cx.moveTo(d.x,d.y);cx.lineTo(d.x-d.vx*d.l/d.vy,d.y-d.l);cx.stroke()}}
 addEventListener('resize',()=>{size();if(still)drawStill()});
 addEventListener('pointermove',e=>{ptr.x=e.clientX;ptr.y=e.clientY;ptr.a=1},{passive:true});
-addEventListener('pointerdown',e=>{ptr.x=e.clientX;ptr.y=e.clientY;ptr.a=1;if(!still&&rings.length<6)rings.push({x:e.clientX,y:e.clientY,k:0})},{passive:true});
+addEventListener('pointerdown',e=>{ptr.x=e.clientX;ptr.y=e.clientY;ptr.a=1;if(!still&&rings.length<6){rings.push({x:e.clientX,y:e.clientY,k:0});splash(e.clientX,e.clientY,1,8)}},{passive:true});
 document.addEventListener('visibilitychange',()=>{const v=!document.hidden;if(v&&!run&&!still){run=true;requestAnimationFrame(frame)}else if(!v)run=false});
 size();if(still){run=false;drawStill()}else requestAnimationFrame(frame);
 }
