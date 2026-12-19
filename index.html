@@ -2,9 +2,17 @@
 <html lang="sr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mafija</title>
 <meta name="claude:search" content="Igra Mafija za više telefona ili prozora bez naratora. Jedan igrač napravi partiju i dobije kod, ostali uđu sa kodom i upišu ime, a aplikacija tajno podeli uloge: mafija, lekar, policajac, dama, advokat, luda i građani. Svaki igrač sastavi svog avatara: boja, oči, usta, kapa, odeća. Noću svako na svom telefonu bira metu, danju svi glasaju. Mračan noir izgled sa krvavim mesecom, maglom i siluetama u šeširima, slično igrama Werewolf i Among Us lobiju.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#060506">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mafija">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Inter:wght@400;600;700&family=Special+Elite&display=swap" rel="stylesheet">
 <style>
@@ -30,8 +38,8 @@ button:disabled{opacity:.35;cursor:default}
 .w{width:100%}
 input{font:inherit;font-size:16px;color:var(--ink);background:#0a0809;border:1px solid var(--line);border-radius:6px;min-height:52px;padding:10px 14px;width:100%;box-shadow:inset 0 2px 8px #000a}
 #code{text-transform:uppercase;letter-spacing:.3em;font-weight:700;text-align:center;font-size:22px}
-main{max-width:640px;margin:0 auto;padding:0 16px 48px}
-header{display:flex;align-items:center;gap:10px;max-width:640px;margin:0 auto;padding:12px 16px}
+main{max-width:640px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) max(48px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;gap:10px;max-width:640px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left))}
 header b{font-family:'Big Shoulders Display',Impact,sans-serif;font-weight:800;font-size:26px;flex:1;letter-spacing:.06em;color:var(--red2)}
 header button{min-height:44px;padding:6px 12px;font-size:14px}
 .hero{position:relative}
@@ -254,7 +262,7 @@ function vHome(){
 <p class="or">ili uđi u partiju prijatelja</p>
 <div class="row"><input id="code" maxlength="4" placeholder="KOD" autocomplete="off"><button id="join">Uđi</button></div>
 ${err?`<p class="err">${esc(err)}</p>`:''}</section>
-<section><h3>Kako se igra</h3><p class="note">Nije potrebna registracija. Domaćin drži igru otvorenu do kraja, a svaki prozor ili kartica je poseban igrač, pa možeš sam da probaš u više prozora. Jedan igrač napravi partiju i kaže ostalima kod. Kad svi uđu, on pokrene igru i svako na svom ekranu vidi svoju tajnu ulogu. Noću mafija bira žrtvu, lekar leči, policajac proverava, a dama ućutkuje. Advokat brani jednog igrača od glasanja, a Luda pobeđuje ako ga grad izbaci. Danju svi glasaju koga izbacuju.</p></section></main>`;
+${installBox()}<section><h3>Kako se igra</h3><p class="note">Nije potrebna registracija. Domaćin drži igru otvorenu do kraja, a svaki prozor ili kartica je poseban igrač, pa možeš sam da probaš u više prozora. Jedan igrač napravi partiju i kaže ostalima kod. Kad svi uđu, on pokrene igru i svako na svom ekranu vidi svoju tajnu ulogu. Noću mafija bira žrtvu, lekar leči, policajac proverava, a dama ućutkuje. Advokat brani jednog igrača od glasanja, a Luda pobeđuje ako ga grad izbaci. Danju svi glasaju koga izbacuju.</p></section></main>`;
 }
 function roleCard(id){
   const r=G.roles[id],R=ROLES[r],mates=isM(r)?G.order.filter(x=>x!==id&&isM(G.roles[x])).map(x=>esc(nm(x))):[];
@@ -508,7 +516,7 @@ const A={
 };
 document.addEventListener('click',e=>{
   const t=e.target;
-  if(t.id==='create')return create();if(t.id==='join')return join();if(t.id==='leave')return exit();if(t.id==='copy')return copyLink();
+  if(t.id==='create')return create();if(t.id==='join')return join();if(t.id==='leave')return exit();if(t.id==='copy')return copyLink();if(t.id==='inst')return install();
   const b=t.closest('[data-a]');if(!b||b.disabled)return;const f=A[b.dataset.a];if(f)f(b.dataset);
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='code')join()});
@@ -516,6 +524,20 @@ document.addEventListener('change',e=>{if(e.target.id==='rev')setCfg({reveal:e.t
 document.addEventListener('input',e=>{if(e.target.id==='nm')myName=e.target.value});
 
 function saveAv(){ss.set('mafija-av2',JSON.stringify(myAv));render()}
+let instEv=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(!code)render()});
+addEventListener('appinstalled',()=>{instEv=null;if(!code)render()});
+function installBox(){
+  if(standalone())return'';
+  if(instEv)return `<section><h3>Sačuvaj kao aplikaciju</h3><p class="note">Igra će dobiti svoju ikonicu na telefonu i otvaraće se preko celog ekrana.</p><button class="pri" id="inst" style="margin-top:8px">Instaliraj aplikaciju</button></section>`;
+  return `<section><h3>Sačuvaj kao aplikaciju</h3>${isIOS()
+    ?'<p class="note">iPhone: otvori ovaj link u Safariju, pritisni dugme Deli (kvadrat sa strelicom nagore), pa izaberi <b>Dodaj na početni ekran</b>.</p>'
+    :'<p class="note">Android: otvori ovaj link u Chrome-u, pritisni meni (tri tačke gore desno), pa izaberi <b>Instaliraj aplikaciju</b> ili <b>Dodaj na početni ekran</b>.</p>'}</section>`;
+}
+async function install(){if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;render()}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 function copyLink(){const u=location.href.split('#')[0];try{navigator.clipboard.writeText(u).then(()=>{$('copy').textContent='Kopirano!'},()=>{})}catch(e){}}
 function init(){
   ME=tabId();
