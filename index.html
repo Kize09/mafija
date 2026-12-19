@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mafija</title>
-<meta name="claude:search" content="Igra Mafija za više telefona ili prozora bez naratora. Jedan igrač napravi partiju i dobije kod, ostali uđu sa kodom i upišu ime, a aplikacija tajno podeli uloge: mafija, lekar, policajac, dama, advokat, luda i građani. Svaki igrač sastavi svog avatara: boja, oči, usta, kapa, odeća. Noću svako na svom telefonu bira metu, danju svi glasaju. Mračan noir izgled sa krvavim mesecom, maglom i siluetama u šeširima, slično igrama Werewolf i Among Us lobiju.">
+<meta name="claude:search" content="Igra Mafija za telefone i računare zajedno, bez naratora. Jedan igrač napravi partiju i dobije kod, ostali uđu sa kodom i upišu ime, a aplikacija tajno podeli uloge: mafija, lekar, policajac, dama, advokat, luda i građani. Svaki igrač sastavi svog avatara: boja, oči, usta, kapa, odeća. Noću svako na svom telefonu bira metu, danju svi glasaju. Mračan noir izgled sa krvavim mesecom, maglom i siluetama u šeširima, slično igrama Werewolf i Among Us lobiju.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#060506">
 <link rel="icon" href="icons/icon-192.png">
@@ -104,6 +104,13 @@ summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weig
 details .note{font-family:'Special Elite',ui-monospace,monospace}
 table{width:100%;border-collapse:collapse;margin-bottom:12px}
 td{padding:8px 4px;border-top:1px solid var(--line)}
+.two>div{min-width:0}
+@media(min-width:960px){
+ main.two{max-width:1160px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:start}
+ main.two>.L{grid-column:1;grid-row:1}main.two>.R{grid-column:2;grid-row:1/span 2;position:sticky;top:12px}main.two>.L2{grid-column:1;grid-row:2}
+ header{max-width:1160px}
+ .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+}
 .ph{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
 .phase{display:flex;align-items:baseline;gap:12px;margin-top:8px}
 .phase small{color:var(--mute);font-size:14px}
@@ -272,14 +279,14 @@ const lobbyIds=()=>Object.keys(PL).sort((a,b)=>(PL[a].t||0)-(PL[b].t||0));
 function vLobby(){
   const host=G.host===ME,ids=lobbyIds(),c=G.cfg,e=cfgErr(ids.length,c);
   const cnt=(k,sub,max)=>`<div class="cnt"><div><span class="dot" style="background:${ROLES[k].dot}"></span><b>${ROLES[k].n}</b><small>${sub}</small></div>${host?`<div class="step"><button data-a="dec" data-k="${k}" aria-label="Manje" ${(c[k]||0)<=0?'disabled':''}>−</button><output>${c[k]||0}</output><button data-a="inc" data-k="${k}" data-m="${max}" aria-label="Više" ${(c[k]||0)>=max?'disabled':''}>+</button></div>`:`<span class="num">${c[k]||0}</span>`}</div>`;
-  return `<main><section style="text-align:center"><p class="note">Kod partije</p><div class="codebox">${esc(code)}</div><p class="note">Pošalji prijateljima link ove stranice i ovaj kod.</p><button id="copy" class="ghost" style="margin-top:6px">Kopiraj link</button></section>
+  return `<main class="two"><div class="L"><section style="text-align:center"><p class="note">Kod partije</p><div class="codebox">${esc(code)}</div><p class="note">Pošalji prijateljima link ove stranice i ovaj kod.</p><button id="copy" class="ghost" style="margin-top:6px">Kopiraj link</button></section>
 <section><h3>Igrači (${ids.length})</h3><ul class="list">${ids.map(id=>`<li>${avSvg(avOf(id),40,id)}<span>${esc(nm(id))}${id===G.host?' <span class="pill">domaćin</span>':''}${id===ME?' <span class="pill">ti</span>':''}</span>${host&&id!==ME?`<button data-a="kick" data-i="${esc(id)}" aria-label="Izbaci">×</button>`:''}</li>`).join('')}</ul></section>
-<section><h3>Uloge</h3>
+</div><div class="R"><section><h3>Uloge</h3>
 ${cnt('mafija','Jedan na svaka 3 do 4 igrača',4)}${cnt('lekar','Leči jednog igrača svake noći',1)}${cnt('policajac','Proverava jednog igrača svake noći',1)}${cnt('dama','Ućutka jednog igrača, sutra ne glasa',1)}${cnt('advokat','Brani klijenta: glasovi protiv njega ne važe',1)}${cnt('luda','Pobeđuje sam ako ga grad izbaci',1)}
 <div class="cnt" style="border:0"><div><span class="dot" style="background:${ROLES.gradjanin.dot}"></span><b>Građani</b><small>Ostatak igrača</small></div><span class="num">${Math.max(ids.length-nSpec(c),0)}</span></div>
 ${host?`<label class="chk"><input type="checkbox" id="rev" ${c.reveal?'checked':''}> Otkrij ulogu igrača kad ispadne</label>`:''}</section>
 ${host?`<p class="err">${e}</p><button class="pri" data-a="start" ${e?'disabled':''}>Pokreni igru</button>`:'<p class="note" style="text-align:center;margin-top:16px">Čekamo da domaćin pokrene igru…</p>'}
-${err?`<p class="err">${esc(err)}</p>`:''}</main>`;
+${err?`<p class="err">${esc(err)}</p>`:''}</div></main>`;
 }
 function grid(ids){return `<div class="grid">${ids.map(id=>`<button data-a="sel" data-i="${esc(id)}" class="${sel===id?'on':''}">${avSvg(avOf(id),52,id)}<span>${esc(nm(id))}</span></button>`).join('')}</div>`}
 function progress(){const need=needIds(),got=need.filter(id=>act(id)!=null).length;
@@ -309,7 +316,7 @@ function vNight(){
     if(q)body=`<section><h3>${q[0]}</h3>${isM(r)?mafiaPicks():''}${grid(q[1])}<button class="pri" data-a="go" ${sel?'':'disabled'}>Potvrdi</button></section>`;
     else body=`<section><h3>Ti noću spavaš</h3><p>Pritisni dugme, da niko ne bi znao ko ima posebnu ulogu.</p><button class="pri" data-a="sleep" style="margin-top:10px">Spavam</button></section>`;
   }
-  return `<main><div class="phase"><h2>Noć ${G.round}</h2><small>Grad spava</small></div>${news()}${myRoleBar()}${body}${progress()}${log()}</main>`;
+  return `<main class="two"><div class="L"><div class="phase"><h2>Noć ${G.round}</h2><small>Grad spava</small></div>${news()}${myRoleBar()}</div><div class="R">${body}${progress()}</div><div class="L2">${log()}</div></main>`;
 }
 function vDay(){
   const mine=act(ME);
@@ -318,7 +325,7 @@ function vDay(){
   else if(G.silenced===ME)body=`<section><p class="big" style="color:var(--pink)">Ućutkan/a si.</p><p>Dama te je noćas ućutkala, danas ne glasaš.</p></section>`;
   else if(mine!=null)body=`<section><p class="big">Glasao/la si.</p><p>${mine==='-'?'Nisi glasao/la ni za koga.':`Tvoj glas: <b>${esc(nm(mine))}</b>`}</p></section>`;
   else body=`<section><h3>Koga izbacujete?</h3><p class="note">Razgovarajte, pa svako glasa na svom telefonu.</p>${grid(aliveIds().filter(id=>id!==ME))}<button data-a="sel" data-i="-" class="w ${sel==='-'?'on':''}" style="margin-bottom:10px">Ne glasam ni za koga</button><button class="pri" data-a="go" ${sel?'':'disabled'}>Pošalji glas</button></section>`;
-  return `<main><div class="phase"><h2>Dan ${G.round}</h2><small>Grad sudi</small></div>${news()}${myRoleBar()}${body}${progress()}${log()}</main>`;
+  return `<main class="two"><div class="L"><div class="phase"><h2>Dan ${G.round}</h2><small>Grad sudi</small></div>${news()}${myRoleBar()}</div><div class="R">${body}${progress()}</div><div class="L2">${log()}</div></main>`;
 }
 function vEnd(){
   const w=G.winner,host=G.host===ME,rr=ROLES[w==='mafija'?'mafija':w==='luda'?'luda':'gradjanin'];
@@ -534,7 +541,8 @@ function installBox(){
   if(instEv)return `<section><h3>Sačuvaj kao aplikaciju</h3><p class="note">Igra će dobiti svoju ikonicu na telefonu i otvaraće se preko celog ekrana.</p><button class="pri" id="inst" style="margin-top:8px">Instaliraj aplikaciju</button></section>`;
   return `<section><h3>Sačuvaj kao aplikaciju</h3>${isIOS()
     ?'<p class="note">iPhone: otvori ovaj link u Safariju, pritisni dugme Deli (kvadrat sa strelicom nagore), pa izaberi <b>Dodaj na početni ekran</b>.</p>'
-    :'<p class="note">Android: otvori ovaj link u Chrome-u, pritisni meni (tri tačke gore desno), pa izaberi <b>Instaliraj aplikaciju</b> ili <b>Dodaj na početni ekran</b>.</p>'}</section>`;
+    :/android/i.test(navigator.userAgent)?'<p class="note">Android: otvori ovaj link u Chrome-u, pritisni meni (tri tačke gore desno), pa izaberi <b>Instaliraj aplikaciju</b> ili <b>Dodaj na početni ekran</b>.</p>'
+    :'<p class="note">Računar: otvori ovaj link u Chrome-u ili Edge-u i klikni ikonicu za instalaciju na desnom kraju adresne trake. Igrati možeš i bez instalacije, direktno u pregledaču.</p>'}</section>`;
 }
 async function install(){if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;render()}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

@@ -1,6 +1,6 @@
 # Mafija
 
-Igra Mafija za više telefona, bez naratora i bez registracije.
+Igra Mafija za telefone i računare zajedno, bez naratora i bez registracije.
 
 Igra: **https://kize09.github.io/mafija/**
 
