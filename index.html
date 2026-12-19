@@ -157,7 +157,7 @@ const ROLES={
   mafija:{n:'Mafija',c1:'#8a0d1f',c2:'#1f0307',dot:'#d7263d',d:'Noću sa ostalim mafijašima birate koga ubijate. Danju se pravite nevini.'},
   lekar:{n:'Lekar',c1:'#145c46',c2:'#061811',dot:'#5fc59a',d:'Svake noći birate jednog igrača kog lečite. Ako ga mafija napadne, preživeće. Smete lečiti i sebe.'},
   policajac:{n:'Policajac',c1:'#1f3f7a',c2:'#070d1d',dot:'#7fa8ff',d:'Svake noći proveravate jednog igrača i odmah saznajete da li je mafija.'},
-  dama:{n:'Dama',c1:'#7d2a5d',c2:'#1d0614',dot:'#e46fb4',d:'Svake noći ućutkate jednog igrača. Sutradan on ne sme da glasa.'},
+  dama:{n:'Dama',c1:'#7d2a5d',c2:'#1d0614',dot:'#e46fb4',d:'Igrate zajedno sa mafijom i pišete u njihovom tajnom ćaskanju. Svake noći ućutkate jednog igrača, pa on sutradan ne sme da glasa ni da piše.'},
   advokat:{n:'Advokat',c1:'#6a5a2a',c2:'#161206',dot:'#c9b27a',d:'Svake noći birate jednog klijenta (ne sebe). Sutradan se glasovi protiv njega ne računaju, pa ne može biti izbačen.'},
   luda:{n:'Luda',c1:'#7a5a0c',c2:'#1a1203',dot:'#f2c230',d:'Niste ni sa mafijom ni sa građanima. Pobeđujete sami ako vas grad izbaci glasanjem. Ponašajte se sumnjivo!'},
   gradjanin:{n:'Građanin',c1:'#34365e',c2:'#0b0c18',dot:'#8f94e0',d:'Nemate noćnu moć. Danju slušajte, sumnjajte i glasanjem izbacite mafiju.'}
@@ -272,18 +272,20 @@ function avEditor(){
 
 let myAv;try{myAv=avFix(JSON.parse(ss.get('mafija-av2')||'null'),'')}catch(e){}if(!ss.get('mafija-av2'))myAv=avRand();
 const isM=r=>r==='mafija';
+/* tim mafije: mafijaši i Dama igraju zajedno */
+const isT=r=>r==='mafija'||r==='dama';
 const nm=id=>G?.names?.[id]||PL[id]?.name||'?';
 const K=()=>`${G.gen||0}-${G.round}${G.phase==='night'?'n':'d'}`;
 const aliveIds=()=>(G.order||[]).filter(id=>G.alive[id]);
 const roleIds=r=>aliveIds().filter(id=>G.roles[id]===r);
 const act=id=>AC[id]&&AC[id].k===K()?AC[id].t:null;
 function needIds(){if(G.phase==='night')return aliveIds();if(G.phase==='day')return aliveIds().filter(id=>id!==G.silenced);return[]}
-function winnerOf(alive,roles){const m=alive.filter(id=>isM(roles[id])).length;if(!m)return'gradjani';if(m>=alive.length-m)return'mafija';return null}
+function winnerOf(alive,roles){const m=alive.filter(id=>isT(roles[id])).length;if(!m)return'gradjani';if(m>=alive.length-m)return'mafija';return null}
 const rn=id=>G.cfg.reveal?` (${ROLES[G.roles[id]].n})`:'';
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const SPEC=['mafija','lekar','policajac','dama','advokat','luda'];
 const nSpec=c=>SPEC.reduce((a,k)=>a+(c[k]||0),0);
-function cfgErr(n,c){const m=c.mafija||0;if(n<4)return'Potrebno je bar 4 igrača.';if(m<1)return'Mora biti bar jedan mafijaš.';if(nSpec(c)>n)return'Previše posebnih uloga za ovoliko igrača.';if(m>=n-m)return'Mafija mora biti manjina.';return''}
+function cfgErr(n,c){const m=(c.mafija||0)+(c.dama||0);if(n<4)return'Potrebno je bar 4 igrača.';if(m<1)return'Mora biti bar jedan mafijaš.';if(nSpec(c)>n)return'Previše posebnih uloga za ovoliko igrača.';if(m>=n-m)return'Mafija (zajedno sa Damom) mora biti manjina.';return''}
 
 /* ---------- views ---------- */
 function vHome(){
@@ -297,10 +299,10 @@ function vHome(){
 <p class="or">ili uđi u partiju prijatelja</p>
 <div class="row"><input id="code" maxlength="4" placeholder="KOD" autocomplete="off"><button id="join">Uđi</button></div>
 ${err?`<p class="err">${esc(err)}</p>`:''}</section>
-${installBox()}<section><h3>Kako se igra</h3><p class="note">Nije potrebna registracija. Domaćin drži igru otvorenu do kraja, a svaki prozor ili kartica je poseban igrač, pa možeš sam da probaš u više prozora. Jedan igrač napravi partiju i kaže ostalima kod. Kad svi uđu, on pokrene igru i svako na svom ekranu vidi svoju tajnu ulogu. Noću mafija bira žrtvu, lekar leči, policajac proverava, a dama ućutkuje. Advokat brani jednog igrača od glasanja, a Luda pobeđuje ako ga grad izbaci. Danju svi glasaju koga izbacuju.</p></section></main>`;
+${installBox()}<section><h3>Kako se igra</h3><p class="note">Nije potrebna registracija. Domaćin drži igru otvorenu do kraja, a svaki prozor ili kartica je poseban igrač, pa možeš sam da probaš u više prozora. Jedan igrač napravi partiju i kaže ostalima kod. Kad svi uđu, on pokrene igru i svako na svom ekranu vidi svoju tajnu ulogu. Noću mafija bira žrtvu, lekar leči, policajac proverava, a dama, koja igra sa mafijom, ućutkuje. Advokat brani jednog igrača od glasanja, a Luda pobeđuje ako ga grad izbaci. Danju svi glasaju koga izbacuju.</p></section></main>`;
 }
 function roleCard(id){
-  const r=G.roles[id],R=ROLES[r],mates=isM(r)?G.order.filter(x=>x!==id&&isM(G.roles[x])).map(x=>esc(nm(x))):[];
+  const r=G.roles[id],R=ROLES[r],mates=isT(r)?G.order.filter(x=>x!==id&&isT(G.roles[x])).map(x=>esc(nm(x))+(G.roles[x]==='dama'?' (Dama)':'')):[];
   return `<div class="card" style="--c1:${R.c1};--c2:${R.c2}"><svg viewBox="0 0 120 120">${ICON[r]}</svg><p style="margin:0;opacity:.85">Ti si</p><div class="big">${R.n}</div><p>${R.d}</p>${mates.length?`<p><b>Tvoji saradnici:</b> ${mates.join(', ')}</p>`:''}</div>`;
 }
 const lobbyIds=()=>Object.keys(PL).sort((a,b)=>(PL[a].t||0)-(PL[b].t||0));
@@ -310,7 +312,7 @@ function vLobby(){
   return `<main class="two"><div class="L"><section style="text-align:center"><p class="note">Kod partije</p><div class="codebox">${esc(code)}</div><p class="note">Pošalji prijateljima link ove stranice i ovaj kod.</p><button id="copy" class="ghost" style="margin-top:6px">Kopiraj link</button></section>
 <section><h3>Igrači (${ids.length})</h3><ul class="list">${ids.map(id=>`<li>${avSvg(avOf(id),40,id)}<span>${esc(nm(id))}${id===G.host?' <span class="pill">domaćin</span>':''}${id===ME?' <span class="pill">ti</span>':''}</span>${host&&id!==ME?`<button data-a="kick" data-i="${esc(id)}" aria-label="Izbaci">×</button>`:''}</li>`).join('')}</ul></section>
 </div><div class="R"><section><h3>Uloge</h3>
-${cnt('mafija','Jedan na svaka 3 do 4 igrača',4)}${cnt('lekar','Leči jednog igrača svake noći',1)}${cnt('policajac','Proverava jednog igrača svake noći',1)}${cnt('dama','Ućutka jednog igrača, sutra ne glasa',1)}${cnt('advokat','Brani klijenta: glasovi protiv njega ne važe',1)}${cnt('luda','Pobeđuje sam ako ga grad izbaci',1)}
+${cnt('mafija','Jedan na svaka 3 do 4 igrača',4)}${cnt('lekar','Leči jednog igrača svake noći',1)}${cnt('policajac','Proverava jednog igrača svake noći',1)}${cnt('dama','Igra sa mafijom, ućutka jednog igrača',1)}${cnt('advokat','Brani klijenta: glasovi protiv njega ne važe',1)}${cnt('luda','Pobeđuje sam ako ga grad izbaci',1)}
 <div class="cnt" style="border:0"><div><span class="dot" style="background:${ROLES.gradjanin.dot}"></span><b>Građani</b><small>Ostatak igrača</small></div><span class="num">${Math.max(ids.length-nSpec(c),0)}</span></div>
 </section>
 <section><h3>Podešavanja partije</h3><p class="note" style="margin-top:-4px">${host?'Ti si domaćin. Samo ti menjaš uloge i pravila.':`Uloge i pravila menja samo domaćin: <b>${esc(nm(G.host))}</b>.`}</p>
@@ -343,10 +345,10 @@ function vNight(){
     body+='</section>';
   }else{
     const others=aliveIds().filter(id=>id!==ME);
-    const mq=['Koga mafija noćas ubija?',aliveIds().filter(id=>!isM(G.roles[id]))];
+    const mq=['Koga mafija noćas ubija?',aliveIds().filter(id=>!isT(G.roles[id]))];
     const q={mafija:mq,advokat:['Koga noćas braniš kao advokat?',others],
-      lekar:['Koga noćas lečiš?',aliveIds()],policajac:['Koga noćas proveravaš?',others],dama:['Koga noćas ućutkuješ?',others]}[r];
-    if(q)body=`<section><h3>${q[0]}</h3>${isM(r)?mafiaPicks():''}${grid(q[1])}<button class="pri" data-a="go" ${sel?'':'disabled'}>Potvrdi</button></section>`;
+      lekar:['Koga noćas lečiš?',aliveIds()],policajac:['Koga noćas proveravaš?',others],dama:['Koga noćas ućutkuješ?',aliveIds().filter(id=>!isT(G.roles[id]))]}[r];
+    if(q)body=`<section><h3>${q[0]}</h3>${isT(r)?mafiaPicks():''}${grid(q[1])}<button class="pri" data-a="go" ${sel?'':'disabled'}>Potvrdi</button></section>`;
     else body=`<section><h3>Ti noću spavaš</h3><p>Pritisni dugme, da niko ne bi znao ko ima posebnu ulogu.</p><button class="pri" data-a="sleep" style="margin-top:10px">Spavam</button></section>`;
   }
   return `<main class="two"><div class="L"><div class="phase"><h2>Noć ${G.round}</h2><small>Grad spava</small>${G.deadline?'<span id="cd" class="pill cd"></span>':''}</div>${news()}${myRoleBar()}</div><div class="R">${body}${progress()}</div><div class="L2">${log()}</div></main>`;
@@ -392,7 +394,7 @@ let wasDock=false,chatOpen=false,chatCh='grad',seen={},skew=0;
 function chatRead(g,pid,ch){
   if(ch==='grad')return true;
   const r=g.roles?.[pid],dead=g.order?.includes(pid)&&!g.alive?.[pid];
-  if(ch==='mafija')return r==='mafija'||g.phase==='end';
+  if(ch==='mafija')return isT(r)||g.phase==='end';
   if(ch==='groblje')return dead||g.phase==='end';
   return false;
 }
@@ -403,7 +405,7 @@ function chatWrite(g,pid,ch){
   if(!g.order.includes(pid))return false;
   if(!g.alive[pid])return ch==='groblje';
   if(ch==='grad')return g.phase==='day'&&g.silenced!==pid;
-  if(ch==='mafija')return g.roles[pid]==='mafija';
+  if(ch==='mafija')return isT(g.roles[pid]);
   return false;
 }
 function chatWhy(g,ch){
@@ -484,9 +486,9 @@ function full(fn){const g=G,a=AC;G=HG;AC=HAC;try{return fn()}finally{G=g;AC=a}}
 function view(pid){
   const v=JSON.parse(JSON.stringify(HG)),me=HG.roles?.[pid];
   delete v.client;
-  if(HG.phase!=='end'){v.roles={};if(me){v.roles[pid]=me;if(me==='mafija')for(const id in HG.roles)if(HG.roles[id]==='mafija')v.roles[id]='mafija'}}
+  if(HG.phase!=='end'){v.roles={};if(me){v.roles[pid]=me;if(isT(me))for(const id in HG.roles)if(isT(HG.roles[id]))v.roles[id]=HG.roles[id]}}
   const k=full(()=>HG.phase==='night'||HG.phase==='day'?K():null),ac={};
-  for(const id in HAC){const a=HAC[id];if(a.k!==k)continue;const mine=id===pid||(me==='mafija'&&HG.roles[id]==='mafija');ac[id]={k:a.k,t:mine?a.t:'?'}}
+  for(const id in HAC){const a=HAC[id];if(a.k!==k)continue;const mine=id===pid||(isT(me)&&isT(HG.roles[id]));ac[id]={k:a.k,t:mine?a.t:'?'}}
   v.checks=me==='policajac'?(HG.checks?.[pid]||[]):[];
   v.chat=(HG.chat||[]).filter(m=>chatRead(HG,pid,m.ch));v.now=Date.now();
   return {G:v,AC:ac};
@@ -515,7 +517,7 @@ function hostAct(pid,k,t){
   t=String(t||'');
   const ok=full(()=>['night','day'].includes(HG.phase)&&k===K()&&needIds().includes(pid)&&(t==='-'||HG.alive[t])&&!(HAC[pid]&&HAC[pid].k===k));
   if(!ok)return;HAC[pid]={k,t};
-  if(HG.phase==='night'&&HG.roles[pid]==='policajac'&&t!=='-'){HG.checks=HG.checks||{};(HG.checks[pid]=HG.checks[pid]||[]).push({r:HG.round,t,m:HG.roles[t]==='mafija'})}
+  if(HG.phase==='night'&&HG.roles[pid]==='policajac'&&t!=='-'){HG.checks=HG.checks||{};(HG.checks[pid]=HG.checks[pid]||[]).push({r:HG.round,t,m:isT(HG.roles[t])})}
   pushAll();
 }
 function startHost(c,state){
@@ -594,7 +596,7 @@ function resolve(){
   const g=JSON.parse(JSON.stringify(G)),n=[];
   const valid=t=>t&&t!=='-'&&g.alive[t];
   if(g.phase==='night'){
-    const cnt={};aliveIds().filter(id=>isM(g.roles[id])).forEach(id=>{const t=act(id);if(valid(t)&&!isM(g.roles[t]))cnt[t]=(cnt[t]||0)+1});
+    const cnt={};aliveIds().filter(id=>isM(g.roles[id])).forEach(id=>{const t=act(id);if(valid(t)&&!isT(g.roles[t]))cnt[t]=(cnt[t]||0)+1});
     let kill=null,best=0;for(const id of g.order)if((cnt[id]||0)>best){best=cnt[id];kill=id}
     const heal=roleIds('lekar').map(act).find(valid)||null;
     const sil=roleIds('dama').map(act).find(valid)||null;
