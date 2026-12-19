@@ -69,7 +69,7 @@ section{background:linear-gradient(rgba(18,18,22,.7),rgba(10,10,12,.8));border:1
 .num{font-weight:700;font-size:20px;padding-right:12px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle;box-shadow:0 0 8px currentColor}
 .note{color:var(--mute);font-size:14px}
-.err{color:#ff6b85;font-size:15px}.err.big{background:rgba(220,20,60,.14);border:1px solid rgba(220,20,60,.5);border-radius:10px;padding:10px 12px;text-align:center;font-weight:600}
+.err{color:#ff6b85;font-size:15px}.invite{margin-top:14px;padding:12px;border:1px solid rgba(220,20,60,.45);border-radius:12px;background:rgba(220,20,60,.08)}.invite p{margin:0 0 10px}.err.big{background:rgba(220,20,60,.14);border:1px solid rgba(220,20,60,.5);border-radius:10px;padding:10px 12px;text-align:center;font-weight:600}
 .chk{display:flex;align-items:center;gap:12px;min-height:44px;margin-top:6px}
 .chk input{width:22px;height:22px;min-height:0;accent-color:var(--red)}
 .big{font-size:clamp(30px,8vw,44px);font-family:'Big Shoulders Display',Impact,sans-serif;font-weight:800;line-height:1.05}
@@ -206,6 +206,7 @@ size();if(still){run=false;drawStill()}else requestAnimationFrame(frame);
 }
 </script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script async src="https://unpkg.com/mqtt@5.18.0/dist/mqtt.min.js"></script>
 <script>
 {
 const ROLES={
@@ -254,6 +255,7 @@ const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set
 function tabId(){let id=ss.get('mafija-pid');if(!id){id='p'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);ss.set('mafija-pid',id)}return id}
 let ME=null,status='loading',G=null,gLoaded=false,PL={},AC={},code=null,sel=null,busy=false,err='',showRole=false;
 let myName=ss.get('mafija-name')||'';
+const INV=((location.search.match(/[?&]k=([A-Za-z]{4})/)||[])[1]||'').toUpperCase();
 
 /* ---------- helpers ---------- */
 /* ---------- avatari (glava i telo do pojasa) ---------- */
@@ -352,9 +354,10 @@ function vHome(){
   return HERO+`<main><section>
 <label for="nm" class="note">Tvoje ime</label><input id="nm" maxlength="20" autocomplete="nickname" placeholder="npr. Marko" value="${esc(myName)}">
 <p class="note" style="margin:14px 0 6px">Tvoj avatar</p>${avEditor()}
-<p style="margin-top:14px"><button class="pri" id="create">Napravi novu partiju</button></p>
+${INV?`<div class="invite"><p>Pozvan si u partiju <b>${INV}</b>. Upiši ime i pritisni <b>Uđi</b>.</p><div class="row"><input id="code" maxlength="4" placeholder="KOD" autocomplete="off" value="${INV}"><button id="join" class="pri">Uđi</button></div></div>
+<p class="or">ili</p><p><button class="ghost" id="create">Napravi svoju novu partiju</button></p>`:`<p style="margin-top:14px"><button class="pri" id="create">Napravi novu partiju</button></p>
 <p class="or">ili uđi u partiju prijatelja</p>
-<div class="row"><input id="code" maxlength="4" placeholder="KOD" autocomplete="off"><button id="join">Uđi</button></div>
+<div class="row"><input id="code" maxlength="4" placeholder="KOD" autocomplete="off"><button id="join">Uđi</button></div>`}
 ${err?`<p class="err">${esc(err)}</p>`:''}</section>
 ${installBox()}<section><h3>Kako se igra</h3><p class="note">Nije potrebna registracija. Domaćin drži igru otvorenu do kraja, a svaki prozor ili kartica je poseban igrač, pa možeš sam da probaš u više prozora. Jedan igrač napravi partiju i kaže ostalima kod. Kad svi uđu, on pokrene igru i svako na svom ekranu vidi svoju tajnu ulogu. Noću mafija bira žrtvu, lekar leči, policajac proverava, a dama, koja igra sa mafijom, ućutkuje. Advokat brani jednog igrača od glasanja, a Luda pobeđuje ako ga grad izbaci. Danju svi glasaju koga izbacuju.</p></section></main>`;
 }
@@ -366,7 +369,7 @@ const lobbyIds=()=>Object.keys(PL).sort((a,b)=>(PL[a].t||0)-(PL[b].t||0));
 function vLobby(){
   const host=G.host===ME,ids=lobbyIds(),c=effCfg(ids.length,G.cfg),e=cfgErr(ids.length,c);
   const cnt=(k,sub,max)=>`<div class="cnt"><div><span class="dot" style="background:${ROLES[k].dot}"></span><b>${ROLES[k].n}</b><small>${sub}</small></div>${host?`<div class="step"><button data-a="dec" data-k="${k}" aria-label="Manje" ${(c[k]||0)<=0?'disabled':''}>−</button><output>${c[k]||0}</output><button data-a="inc" data-k="${k}" data-m="${max}" aria-label="Više" ${(c[k]||0)>=max?'disabled':''}>+</button></div>`:`<span class="num">${c[k]||0}</span>`}</div>`;
-  return `<main class="two"><div class="L"><section style="text-align:center"><p class="note">Kod partije</p><div class="codebox">${esc(code)}</div><p class="note">Pošalji prijateljima link ove stranice i ovaj kod.</p><button id="copy" class="ghost" style="margin-top:6px">Kopiraj link</button></section>
+  return `<main class="two"><div class="L"><section style="text-align:center"><p class="note">Kod partije</p><div class="codebox">${esc(code)}</div><p class="note">Pošalji prijateljima ovaj link. Kod partije je već u njemu.</p><button id="copy" class="ghost" style="margin-top:6px">Pošalji pozivnicu</button></section>
 <section><h3>Igrači (${ids.length})</h3><ul class="list">${ids.map(id=>`<li>${avSvg(avOf(id),40,id)}<span>${esc(nm(id))}${id===G.host?' <span class="pill">domaćin</span>':''}${id===ME?' <span class="pill">ti</span>':''}</span>${host&&id!==ME?`<button data-a="kick" data-i="${esc(id)}" aria-label="Izbaci">×</button>`:''}</li>`).join('')}</ul></section>
 </div><div class="R"><section><h3>Uloge</h3>
 ${host?`<label class="chk"><input type="checkbox" id="auto" ${c.auto!==false?'checked':''}> Automatski rasporedi uloge prema broju igrača</label>`:(c.auto!==false?'<p class="note">Uloge se raspoređuju automatski prema broju igrača.</p>':'')}
@@ -534,9 +537,10 @@ setInterval(tick,1000);
 
 /* ---------- mreža: telefoni se povezuju direktno (PeerJS) ---------- */
 const LOCAL=/[?&]local/.test(location.search);
-const POPT=LOCAL?{host:location.hostname||'localhost',port:9000,path:'/p',secure:false}:{debug:0};
+const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}],sdpSemantics:'unified-plan'};
+const POPT=LOCAL?{host:location.hostname||'localhost',port:9000,path:'/p',secure:false,config:ICE}:{debug:0,config:ICE};
 const PFX='mafija-sr-v1-';
-let peer=null,isHost=false,HG=null,HAC={},conns={},hostConn=null,retry=null,lost=false,hostTries=0;
+let openTO=null,fallTO=null,via='p2p',tries=0,peer=null,isHost=false,HG=null,HAC={},conns={},hostConn=null,retry=null,lost=false,hostTries=0;
 const plainPL=()=>{const o={};for(const id in PL)o[id]={name:PL[id].name,av:PL[id].av,t:PL[id].t};return o};
 const newCode=()=>{const L='ABCDEFGHJKLMNPRSTUVZ';return Array.from({length:4},()=>L[Math.floor(Math.random()*L.length)]).join('')};
 function full(fn){const g=G,a=AC;G=HG;AC=HAC;try{return fn()}finally{G=g;AC=a}}
@@ -578,11 +582,105 @@ function hostAct(pid,k,t){
   if(HG.phase==='night'&&HG.roles[pid]==='policajac'&&t!=='-'){HG.checks=HG.checks||{};(HG.checks[pid]=HG.checks[pid]||[]).push({r:HG.round,t,m:isT(HG.roles[t])})}
   pushAll();
 }
+/* ---------- rezervna veza preko posrednika (MQTT) ----------
+   Kad direktna veza između telefona ne uspe (mobilni internet, strogi ruteri),
+   poruke idu preko javnog MQTT posrednika. Šifrovane su (ECDH + AES-GCM),
+   pa posrednik i drugi ne mogu da pročitaju uloge. */
+const BROKERS=LOCAL?['ws://'+(location.hostname||'127.0.0.1')+':8888']:['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
+const FORCE_RELAY=/[?&]relay/.test(location.search),TP='mafija-sr-v1/';
+let relay=null;
+const b64=u=>{u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const EC={name:'ECDH',namedCurve:'P-256'};
+const genKey=()=>crypto.subtle.generateKey(EC,false,['deriveKey']);
+const pubOf=async k=>b64(await crypto.subtle.exportKey('raw',k.publicKey));
+const derive=async(k,pub)=>crypto.subtle.deriveKey({name:'ECDH',public:await crypto.subtle.importKey('raw',ub64(pub),EC,false,[])},k.privateKey,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+const enc=async(key,o)=>{const iv=crypto.getRandomValues(new Uint8Array(12));return{iv:b64(iv),ct:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(o))))}};
+const dec=async(key,m)=>JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(m.iv)},key,ub64(m.ct))));
+const pub=(cl,t,o)=>{try{cl.publish(t,JSON.stringify(o),{qos:1})}catch(e){}};
+function withMqtt(fn,n=0){if(window.mqtt&&window.crypto&&crypto.subtle)return fn();if(n<40)setTimeout(()=>withMqtt(fn,n+1),250)}
+function mqOpen(u){return mqtt.connect(u,{clean:true,reconnectPeriod:2500,connectTimeout:8000,keepalive:30,clientId:'mf'+Math.random().toString(36).slice(2,12)})}
+function relayStop(R){if(R===undefined){R=relay;relay=null}if(!R)return;clearInterval(R.iv);clearTimeout(R.to);for(const cl of R.cl||[])try{cl.end(true)}catch(e){}}
+/* veza preko posrednika izgleda kao PeerJS veza: send, close, open, pid */
+function relayConn(cl,topic,key,cid){
+  let q=Promise.resolve();
+  const rc={open:true,pid:null,cid,key,last:Date.now(),rq:Promise.resolve(),
+    send(o){if(!rc.open)return;q=q.then(()=>enc(key,o)).then(d=>pub(cl,topic,cid?{cid,d}:{d})).catch(()=>{})},
+    close(){rc.open=false;rc.onclose&&rc.onclose()}};
+  return rc;
+}
+function hostRelay(c){
+  relayStop();
+  withMqtt(()=>{
+    if(!isHost||code!==c)return;
+    const R={c,cl:[],rc:{}};relay=R;
+    for(const u of BROKERS){
+      const cl=mqOpen(u);R.cl.push(cl);
+      cl.on('connect',()=>{cl.subscribe(TP+c+'/h',{qos:1});if(lost){lost=false;render()}});
+      cl.on('message',(t,b)=>{let m;try{m=JSON.parse(b.toString())}catch(e){return}if(relay===R)hostRelayMsg(R,cl,m)});
+      cl.on('error',()=>{});
+    }
+    R.iv=setInterval(()=>{const now=Date.now();for(const id in R.rc){const rc=R.rc[id];if(now-rc.last>30000){delete R.rc[id];rc.close()}}},10000);
+  });
+}
+async function hostRelayMsg(R,cl,m){
+  const cid=String(m.cid||'');if(!/^[a-z0-9]{6,24}$/.test(cid))return;
+  const to=TP+R.c+'/c/'+cid;
+  if(m.pk){
+    try{const k=await genKey(),key=await derive(k,m.pk);
+      const old=R.rc[cid];if(old)old.close();
+      const rc=relayConn(cl,to,key,null);rc.onclose=()=>{if(rc.pid&&conns[rc.pid]===rc)delete conns[rc.pid]};
+      R.rc[cid]=rc;pub(cl,to,{hk:await pubOf(k)});
+    }catch(e){}
+  }else if(m.d){
+    const rc=R.rc[cid];if(!rc){pub(cl,to,{re:1});return}
+    rc.rq=rc.rq.then(()=>dec(rc.key,m.d)).then(o=>{rc.last=Date.now();if(o&&o.t==='ping')rc.send({t:'pong'});else hostMsg(rc,o)}).catch(()=>{});
+  }
+}
+function goRelay(){
+  if(isHost||!code||via==='relay')return;
+  via='relay';clearTimeout(openTO);clearTimeout(fallTO);clearTimeout(retry);
+  const p=peer;peer=null;hostConn=null;setTimeout(()=>{try{p&&p.destroy()}catch(e){}},50);
+  const c=code;
+  withMqtt(()=>{
+    if(code!==c||isHost)return;
+    relayStop();
+    const cid=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,8);
+    const R={c,cl:[],cid,chosen:null,tries:0};relay=R;
+    const me=TP+c+'/c/'+cid;
+    const hello=async()=>{
+      if(relay!==R)return;clearTimeout(R.to);
+      R.k=await genKey();pub(R.chosen,TP+c+'/h',{cid,pk:await pubOf(R.k)});
+      R.to=setTimeout(()=>{if(relay!==R)return;R.tries++;
+        if(!gLoaded&&R.tries>=3){err=`Ne mogu da nađem partiju ${c}. Proveri kod i da li je domaćin još na stranici igre (ne sme da zaključa telefon niti da zatvori pregledač).`;exit(true)}
+        else{lost=true;render();hello()}},6000);
+    };
+    R.hello=hello;
+    for(const u of BROKERS){
+      const cl=mqOpen(u);R.cl.push(cl);cl.on('error',()=>{});
+      cl.on('connect',()=>{
+        if(relay!==R)return;
+        if(R.chosen&&R.chosen!==cl)return;
+        if(!R.chosen){R.chosen=cl;for(const o of R.cl)if(o!==cl)try{o.end(true)}catch(e){}}
+        cl.subscribe(me,{qos:1},()=>hello());
+      });
+      cl.on('message',async(t,b)=>{
+        if(relay!==R||cl!==R.chosen)return;let m;try{m=JSON.parse(b.toString())}catch(e){return}
+        if(m.hk){try{const key=await derive(R.k,m.hk);clearTimeout(R.to);R.tries=0;
+          const rc=relayConn(cl,TP+c+'/h',key,cid);R.rc=rc;R.last=Date.now();hostConn=rc;clientOpen(rc)}catch(e){}}
+        else if(m.re)hello();
+        else if(m.d&&R.rc){const rc=R.rc;rc.rq=rc.rq.then(()=>dec(rc.key,m.d)).then(o=>{R.last=Date.now();if(lost&&gLoaded){lost=false;render()}if(o&&o.t!=='pong')clientData(rc,o)}).catch(()=>{})}
+      });
+    }
+    R.iv=setInterval(()=>{if(relay!==R||!R.rc)return;R.rc.send({t:'ping'});if(Date.now()-R.last>25000){R.last=Date.now();lost=true;render();hello()}},8000);
+  });
+}
 function startHost(c,state){
   isHost=true;code=c;err='';ss.set('mafija-code',c);ss.set('mafija-mode','host');
   if(state){HG=state.HG;HAC=state.HAC||{};PL=state.PL||{}}
   else{HG={phase:'lobby',host:ME,gen:1,round:0,cfg:{auto:true,mafija:2,lekar:1,policajac:1,dama:1,advokat:0,luda:0,reveal:true,votes:true,nightSec:60,daySec:180},order:[],names:{},avs:{},roles:{},alive:{},news:[],log:[]};HAC={};PL={[ME]:{name:myName,av:{...myAv},t:Date.now()}}}
-  lost=true;pushAll();
+  lost=true;pushAll();hostRelay(c);
+  if(typeof Peer==='undefined')return;
   peer=new Peer(PFX+c,POPT);
   peer.on('open',()=>{lost=false;hostTries=0;render()});
   peer.on('connection',conn=>{conn.on('data',m=>hostMsg(conn,m));conn.on('close',()=>{if(conn.pid&&conns[conn.pid]===conn)delete conns[conn.pid]})});
@@ -596,36 +694,41 @@ function startHost(c,state){
   });
 }
 function startClient(c){
-  isHost=false;code=c;gLoaded=false;G=null;PL={};AC={};err='';ss.set('mafija-code',c);ss.set('mafija-mode','client');render();
+  tries=0;via='p2p';isHost=false;code=c;gLoaded=false;G=null;PL={};AC={};err='';ss.set('mafija-code',c);ss.set('mafija-mode','client');render();
+  if(FORCE_RELAY||typeof Peer==='undefined')return goRelay();
+  clearTimeout(fallTO);fallTO=setTimeout(()=>{if(!gLoaded&&via==='p2p')goRelay()},8000);
   peer=new Peer(POPT);
   peer.on('open',connectHost);
   peer.on('disconnected',()=>setTimeout(()=>{try{if(peer&&!peer.destroyed)peer.reconnect()}catch(e){}},1500));
   peer.on('error',e=>{
-    if(e.type==='peer-unavailable'){if(!gLoaded){err=`Nema partije sa kodom ${c}, ili domaćin nije otvorio igru.`;exit(true)}else{lost=true;render();reconnectLater()}}
+    if(e.type==='peer-unavailable'){clearTimeout(openTO);if(!gLoaded)goRelay();else{lost=true;render();reconnectLater()}}
     else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){lost=true;render();reconnectLater()}
   });
 }
 function connectHost(){
   if(!peer||peer.destroyed||!code||isHost)return;
-  const conn=peer.connect(PFX+code,{reliable:true});hostConn=conn;
-  conn.on('open',()=>{lost=false;conn.send({t:'hello',pid:ME,name:myName,av:myAv});render()});
-  conn.on('data',m=>{
+  const conn=peer.connect(PFX+code,{reliable:true,serialization:'json'});hostConn=conn;
+  clearTimeout(openTO);openTO=setTimeout(()=>{if(conn===hostConn&&!conn.open){try{conn.close()}catch(e){}goRelay()}},7000);
+  conn.on('open',()=>clientOpen(conn));
+  conn.on('data',m=>clientData(conn,m));
+  conn.on('close',()=>{if(conn===hostConn&&code){lost=true;render();reconnectLater()}});
+}
+function clientOpen(conn){clearTimeout(openTO);clearTimeout(fallTO);tries=0;lost=false;conn.send({t:'hello',pid:ME,name:myName,av:myAv});render()}
+function clientData(conn,m){
     if(conn!==hostConn||!m)return;
     if(m.t==='state'){const prev=G&&G.phase?K():null;G=m.G;skew=(G.now||Date.now())-Date.now();AC=m.AC||{};PL=m.PL||{};gLoaded=true;lost=false;if(!G.phase||K()!==prev)sel=null;render()}
     else if(m.t==='err'){err=m.m;exit(true)}
     else if(m.t==='kicked'){err='Domaćin te je izbacio iz partije.';exit(true)}
     else if(m.t==='closed'){err='Domaćin je zatvorio partiju.';exit(true)}
-  });
-  conn.on('close',()=>{if(conn===hostConn&&code){lost=true;render();reconnectLater()}});
 }
-function reconnectLater(){clearTimeout(retry);retry=setTimeout(()=>{if(code&&!isHost){if(peer&&peer.open)connectHost();else if(peer&&peer.disconnected)try{peer.reconnect()}catch(e){}}},2500)}
+function reconnectLater(){if(via==='relay')return;clearTimeout(retry);retry=setTimeout(()=>{if(code&&!isHost){if(peer&&peer.open)connectHost();else if(peer&&peer.disconnected)try{peer.reconnect()}catch(e){}}},2500)}
 function exit(keepErr){
-  clearTimeout(retry);
+  clearTimeout(retry);clearTimeout(openTO);clearTimeout(fallTO);
   if(isHost){for(const id in conns)try{conns[id].send({t:'closed'})}catch(e){}}
   else if(hostConn&&hostConn.open)try{hostConn.send({t:'leave'})}catch(e){}
   const p=peer;peer=null;hostConn=null;conns={};
   setTimeout(()=>{try{p&&p.destroy()}catch(e){}},300);
-  isHost=false;HG=null;HAC={};G=null;gLoaded=false;PL={};AC={};code=null;lost=false;
+  const RR=relay;relay=null;setTimeout(()=>relayStop(RR),300);isHost=false;HG=null;HAC={};G=null;gLoaded=false;PL={};AC={};code=null;lost=false;
   if(keepErr!==true)err='';
   ss.set('mafija-code','');ss.set('mafija-mode','');ss.set('mafija-host','');render();
 }
@@ -734,7 +837,10 @@ function installBox(){
 }
 async function install(){if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;render()}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-function copyLink(){const u=location.href.split('#')[0];try{navigator.clipboard.writeText(u).then(()=>{$('copy').textContent='Kopirano!'},()=>{})}catch(e){}}
+function invLink(){const u=new URL(location.href);u.hash='';u.search='';if(LOCAL)u.searchParams.set('local','');u.searchParams.set('k',code);return u.href.replace('local=&','local&')}
+function copyLink(){const u=invLink(),ok=()=>{const b=$('copy');if(b)b.textContent='Link kopiran!'};
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches){navigator.share({title:'Mafija',text:'Uđi u moju partiju Mafije, kod '+code+':',url:u}).catch(()=>{});return}
+  try{navigator.clipboard.writeText(u).then(ok,()=>prompt('Kopiraj link:',u))}catch(e){prompt('Kopiraj link:',u)}}
 function init(){
   ME=tabId();
   if(typeof Peer!=='function'){status='nodb';render();return}
